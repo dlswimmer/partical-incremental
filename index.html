@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#080614" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%226%22 fill=%22%237cf6ff%22/%3E%3C/svg%3E" />
+    <title>Particle Incremental</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <header id="hud">
+        <div class="score">
+          <span id="points">0</span>
+          <span class="label">points</span>
+        </div>
+        <div class="sub">
+          <span id="pps">0/s</span>
+          <span id="pcount">0/3 particles</span>
+        </div>
+      </header>
+
+      <main id="stage">
+        <canvas id="canvas"></canvas>
+        <div id="toolbar">
+          <button id="build-btn" type="button">🧱 Build walls <span id="slots">0</span></button>
+        </div>
+        <div id="hint">Tap anywhere to launch a particle</div>
+      </main>
+
+      <aside id="shop">
+        <h2>Upgrades</h2>
+        <div id="upgrades"></div>
+        <div id="locked"></div>
+        <footer>
+          <button id="reset-btn" type="button" class="ghost">Reset progress</button>
+        </footer>
+      </aside>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
