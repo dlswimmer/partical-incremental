@@ -24,7 +24,7 @@ describe('upgrades', () => {
   });
 
   it('respects max levels', () => {
-    const p = UPGRADES.find((u) => u.id === 'size')!;
+    const p = UPGRADES.find((u) => u.id === 'stability')!;
     expect(isMaxed(p, p.max!)).toBe(true);
     expect(isMaxed(p, 0)).toBe(false);
   });

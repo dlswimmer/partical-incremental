@@ -1,5 +1,5 @@
-import { Game, type SaveData, WORLD_H, WORLD_W } from './game';
-import { UPGRADES, type UpgradeDef, fmt, isMaxed, upgradeCost } from './upgrades';
+import { Game, type SaveData, type Tool, type Well, WORLD_H, WORLD_W } from './game';
+import { TIERS, UPGRADES, type UpgradeDef, fmt, isMaxed, upgradeCost } from './upgrades';
 
 const SAVE_KEY = 'particle-incremental-save';
 
@@ -13,8 +13,12 @@ const pcountEl = $('pcount');
 const upgradesEl = $('upgrades');
 const lockedEl = $('locked');
 const toolbar = $('toolbar');
-const buildBtn = $<HTMLButtonElement>('build-btn');
-const slotsEl = $('slots');
+const toolBtns = Array.from(toolbar.querySelectorAll<HTMLButtonElement>('button[data-tool]'));
+const wellBtn = $<HTMLButtonElement>('tool-well');
+const wallBtn = $<HTMLButtonElement>('tool-wall');
+const wellSlotsEl = $('well-slots');
+const wallSlotsEl = $('wall-slots');
+const codexEl = $('codex');
 const hint = $('hint');
 
 const game = new Game();
@@ -42,10 +46,26 @@ resize();
 
 // ------------------------------------------------------------------- input
 
-let buildMode = false;
+let tool: Tool | null = null;
 let dragStart: { x: number; y: number } | null = null;
+let draggingWell: Well | null = null;
 let holding = false;
 let holdTarget: { x: number; y: number } | null = null;
+
+const HINTS: Record<Tool | 'none', string> = {
+  none: 'Tap anywhere to launch. Same-color particles fuse!',
+  well: 'Tap to place a gravity well. Drag one to move it.',
+  wall: 'Drag to draw a wall.',
+  erase: 'Tap a well or wall to remove it.',
+};
+
+function setTool(t: Tool | null): void {
+  tool = tool === t ? null : t;
+  for (const b of toolBtns) b.classList.toggle('active', b.dataset.tool === tool);
+  stage.classList.toggle('building', tool !== null);
+  hint.textContent = HINTS[tool ?? 'none'];
+  hint.classList.remove('hidden');
+}
 
 function toWorld(e: PointerEvent): { x: number; y: number } {
   const rect = canvas.getBoundingClientRect();
@@ -59,8 +79,20 @@ canvas.addEventListener('pointerdown', (e) => {
   canvas.setPointerCapture(e.pointerId);
   const p = toWorld(e);
   game.aim = p;
-  if (buildMode) {
+  if (tool === 'well') {
+    draggingWell = game.wellAt(p.x, p.y);
+    if (!draggingWell && game.addWell(p.x, p.y)) {
+      draggingWell = game.wells[game.wells.length - 1];
+      saveGame();
+    }
+    return;
+  }
+  if (tool === 'wall') {
     dragStart = p;
+    return;
+  }
+  if (tool === 'erase') {
+    if (game.eraseAt(p.x, p.y)) saveGame();
     return;
   }
   holding = true;
@@ -72,23 +104,19 @@ canvas.addEventListener('pointermove', (e) => {
   const p = toWorld(e);
   game.aim = p;
   if (holding) holdTarget = p;
-  if (buildMode && dragStart) {
+  if (draggingWell) game.moveWell(draggingWell, p.x, p.y);
+  if (tool === 'wall' && dragStart) {
     game.wallPreview = Game.clampWall(dragStart.x, dragStart.y, p.x, p.y);
   }
 });
 
 function endPointer(e: PointerEvent): void {
-  if (buildMode && dragStart) {
+  if (tool === 'wall' && dragStart) {
     const p = toWorld(e);
-    const seg = Game.clampWall(dragStart.x, dragStart.y, p.x, p.y);
-    const len = Math.hypot(seg.x2 - seg.x1, seg.y2 - seg.y1);
-    if (len < 10) {
-      // A tap removes the wall under it.
-      if (game.removeWallAt(p.x, p.y)) saveGame();
-    } else if (game.addWall(seg)) {
-      saveGame();
-    }
+    if (game.addWall(Game.clampWall(dragStart.x, dragStart.y, p.x, p.y))) saveGame();
   }
+  if (draggingWell) saveGame();
+  draggingWell = null;
   dragStart = null;
   game.wallPreview = null;
   holding = false;
@@ -98,23 +126,46 @@ function endPointer(e: PointerEvent): void {
 canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
 canvas.addEventListener('pointerleave', () => {
-  if (!holding && !dragStart) game.aim = null;
+  if (!holding && !dragStart && !draggingWell) game.aim = null;
 });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
-buildBtn.addEventListener('click', () => {
-  buildMode = !buildMode;
-  buildBtn.classList.toggle('active', buildMode);
-  stage.classList.toggle('building', buildMode);
-  hint.textContent = buildMode
-    ? 'Drag to draw a wall. Tap a wall to remove it.'
-    : 'Tap anywhere to launch a particle';
-  hint.classList.remove('hidden');
-});
+for (const b of toolBtns) b.addEventListener('click', () => setTool(b.dataset.tool as Tool));
 
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'b' || e.key === 'B') buildBtn.click();
+  const map: Record<string, Tool> = { g: 'well', b: 'wall', e: 'erase' };
+  const t = map[e.key.toLowerCase()];
+  if (t) setTool(t);
+  if (e.key === 'Escape' && tool) setTool(tool);
 });
+
+// ------------------------------------------------------------------- codex
+
+const codexDots = TIERS.map((t) => {
+  const d = document.createElement('span');
+  d.className = 'tier-dot';
+  d.style.setProperty('--c', `hsl(${t.hue}, 100%, 60%)`);
+  codexEl.appendChild(d);
+  return d;
+});
+
+function updateCodex(newTier = -1): void {
+  codexDots.forEach((d, i) => {
+    const found = i <= game.discovered;
+    d.classList.toggle('found', found);
+    d.title = found ? TIERS[i].name : '???';
+    if (i === newTier) {
+      d.classList.remove('new');
+      void d.offsetWidth;
+      d.classList.add('new');
+    }
+  });
+}
+game.onDiscover = (tier) => {
+  updateCodex(tier);
+  saveGame();
+};
+updateCodex();
 
 // -------------------------------------------------------------------- shop
 
@@ -157,7 +208,8 @@ function buy(row: ShopRow): void {
   row.btn.classList.remove('bought');
   void row.btn.offsetWidth; // restart the CSS animation
   row.btn.classList.add('bought');
-  if (row.def.id === 'walls' && game.levels.walls === 1 && !buildMode) buildBtn.click();
+  if (row.def.id === 'wells' && game.levels.wells === 1 && tool !== 'well') setTool('well');
+  if (row.def.id === 'walls' && game.levels.walls === 1 && tool !== 'wall') setTool('wall');
   updateShop(true);
   saveGame();
 }
@@ -192,8 +244,11 @@ function updateShop(force = false): void {
   pointsEl.textContent = fmt(game.points);
   ppsEl.textContent = `${fmt(game.pointsPerSecond())}/s`;
   pcountEl.textContent = `${game.liveParticles}/${game.s.maxParticles} particles`;
-  toolbar.classList.toggle('visible', game.s.wallSlots > 0);
-  slotsEl.textContent = `${game.walls.length}/${game.s.wallSlots}`;
+  toolbar.classList.toggle('visible', game.s.wallSlots > 0 || game.s.wellSlots > 0);
+  wellBtn.hidden = game.s.wellSlots === 0;
+  wallBtn.hidden = game.s.wallSlots === 0;
+  wellSlotsEl.textContent = `${game.wells.length}/${game.s.wellSlots}`;
+  wallSlotsEl.textContent = `${game.walls.length}/${game.s.wallSlots}`;
 }
 
 $('reset-btn').addEventListener('click', () => {
@@ -215,7 +270,7 @@ function saveGame(): void {
 function loadGame(): void {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (raw) game.load(JSON.parse(raw) as SaveData);
+    if (raw) game.load(JSON.parse(raw) as Partial<SaveData>);
   } catch {
     // Corrupt save: start fresh.
   }
@@ -236,7 +291,7 @@ function frame(now: number): void {
   last = now;
 
   // Holding down keeps firing.
-  if (holding && holdTarget && !buildMode) {
+  if (holding && holdTarget && !tool) {
     holdTimer += dt;
     if (holdTimer > 0.25 && game.launchToward(holdTarget.x, holdTarget.y)) holdTimer = 0.1;
   } else {
@@ -244,7 +299,7 @@ function frame(now: number): void {
   }
 
   game.update(dt);
-  game.render(ctx, scale, buildMode);
+  game.render(ctx, scale, tool);
   updateShop();
   requestAnimationFrame(frame);
 }
