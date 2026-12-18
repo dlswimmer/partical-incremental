@@ -104,7 +104,58 @@ body {
 }
 
 #toolbar.visible {
-  display: block;
+  display: flex;
+  gap: 6px;
+}
+
+#toolbar button {
+  padding: 6px 10px;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+#toolbar button[hidden] {
+  display: none;
+}
+
+#toolbar button.active {
+  background: #2a1f55;
+  border-color: #c7a6ff;
+  box-shadow: 0 0 12px rgba(199, 166, 255, 0.35);
+}
+
+#codex {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex: 1;
+  justify-content: center;
+}
+
+.tier-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #2a2547;
+  position: relative;
+}
+
+.tier-dot.found {
+  background: var(--c);
+  box-shadow: 0 0 10px var(--c);
+}
+
+.tier-dot.new {
+  animation: discover 1.2s ease-out;
+}
+
+@keyframes discover {
+  0% {
+    transform: scale(2.5);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 #hint {
@@ -133,12 +184,7 @@ button {
   cursor: pointer;
 }
 
-#build-btn.active {
-  background: #1f4a33;
-  border-color: var(--good);
-}
-
-#build-btn span {
+#toolbar button span {
   display: inline-block;
   min-width: 1.4em;
   padding: 0 6px;
@@ -277,5 +323,33 @@ button.ghost {
 
   .score #points {
     font-size: 1.6rem;
+  }
+}
+
+#hud .score,
+#hud .sub {
+  white-space: nowrap;
+}
+
+@media (max-width: 820px) {
+  #hud {
+    gap: 8px;
+  }
+
+  #codex {
+    gap: 4px;
+  }
+
+  .tier-dot {
+    width: 10px;
+    height: 10px;
+  }
+
+  .score .label {
+    display: none;
+  }
+
+  .sub {
+    font-size: 0.75rem;
   }
 }

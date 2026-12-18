@@ -1,19 +1,19 @@
 # Particle Incremental
 
-An incremental physics game. Launch glowing particles into the arena and earn points every time they bounce. Particles crashing into each other are worth much more than wall hits, and every particle burns out after its lifespan, so keep launching.
+An incremental physics game. Launch glowing particles into the arena and earn points every time they bounce.
 
-Spend points on upgrades:
+**Fusion.** Two particles of the same tier that collide fuse into the next tier: Spark → Ember → Flare → Nova → Pulsar → Quasar → Magnetar → Singularity. Each tier is worth 4× the last, and discovering a new one is a big moment.
 
-- **More particles** and **Longer lifespan** to keep more in play
-- **Resonant walls** and **Fusion** to raise wall and collision payouts
-- **Build a wall**: draw your own walls (they pay double) to trap particles in busy spots
-- **Launch power**, **Bigger particles**, **Auto-launcher**
-- Late game: **Momentum** (each hit raises a particle's value) and **Fission** (collisions can spawn extra sparks)
+**Supernovas.** The highest tier you can stabilize is unstable. It pulses, then explodes into a ring of Spark shards (or goes off early if anything touches it). Shards can fuse again, and fusions in quick succession build a chain bonus.
+
+**Gravity wells.** Place and drag wells to pull particles into swirling clusters where fusions happen.
+
+Upgrades include more particles, wells and deeper wells, Stability (raises the unstable tier, unlocking the next particle), fusion yield, walls, Shrapnel, auto-launcher, and Momentum.
 
 ## Controls
 
 - Tap or click to launch toward the pointer. Hold to keep firing.
-- Toggle **Build walls** (or press `B`), then drag to draw a wall. Tap a wall to remove it.
+- Toolbar: **Well** (tap to place, drag to move, `G`), **Wall** (drag to draw, `B`), **Erase** (tap to remove, `E`). Tap the active tool again or press `Esc` to go back to launching.
 - Progress saves to your browser automatically.
 
 ## Development

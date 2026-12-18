@@ -15,6 +15,7 @@
           <span id="points">0</span>
           <span class="label">points</span>
         </div>
+        <div id="codex" aria-label="Discovered particles"></div>
         <div class="sub">
           <span id="pps">0/s</span>
           <span id="pcount">0/3 particles</span>
@@ -24,9 +25,11 @@
       <main id="stage">
         <canvas id="canvas"></canvas>
         <div id="toolbar">
-          <button id="build-btn" type="button">🧱 Build walls <span id="slots">0</span></button>
+          <button id="tool-well" type="button" data-tool="well">🌀 Well <span id="well-slots">0</span></button>
+          <button id="tool-wall" type="button" data-tool="wall">🧱 Wall <span id="wall-slots">0</span></button>
+          <button id="tool-erase" type="button" data-tool="erase">✖ Erase</button>
         </div>
-        <div id="hint">Tap anywhere to launch a particle</div>
+        <div id="hint">Tap anywhere to launch. Same-color particles fuse!</div>
       </main>
 
       <aside id="shop">
